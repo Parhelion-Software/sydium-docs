@@ -164,6 +164,15 @@ components:
             accounts:
               type: array
               items: { $ref: "#/components/schemas/Account" }
+            connectUrl:
+              type: string
+              description: >-
+                Present only when no account is connected. The Sydium web app page where
+                the user connects a network (an agency client's own page when clientId
+                was passed). Connecting is not possible through this API.
+            next:
+              type: string
+              description: Present only when no account is connected. The next step, written to relay to the user.
         meta: { type: object }
     Client:
       type: object
@@ -279,7 +288,16 @@ components:
         status: { type: string, enum: [scheduled, processing, published, failed, cancelled] }
         postId: { type: [string, "null"] }
         url: { type: [string, "null"] }
-        error: { type: [object, "null"] }
+        error:
+          type: [object, "null"]
+          description: >-
+            Why a failed target failed. `code` is `not_connected` when the network is not
+            connected in Sydium (then `connectUrl` is where the user connects it) or
+            `enqueue_failed`; `message` is written to relay to the user.
+          properties:
+            code: { type: string }
+            message: { type: string }
+            connectUrl: { type: string }
         options:
           type: object
           description: >-
@@ -359,6 +377,14 @@ components:
           properties:
             text: { type: string }
             tokensUsed: { type: integer }
+            hint:
+              type: string
+              description: >-
+                Present only when the workspace has no default brand voice, so the caption is
+                generic. Written to relay to the user.
+            brandVoiceUrl:
+              type: string
+              description: Present with `hint`. The Sydium web app page where the user sets up a brand voice.
         meta: { type: object }
     TodayIdea:
       type: object
