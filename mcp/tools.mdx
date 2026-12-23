@@ -5,11 +5,26 @@ description: The tools the Sydium MCP server exposes, with input schemas
 
 Every tool is scoped. A connected agent can only call a tool if the scope was granted on the consent screen, and never beyond your team role.
 
+## Server instructions
+
+When a client connects, the server sends these `instructions` with its initialize response:
+
+```
+Sydium schedules and publishes posts to the social accounts a workspace has connected.
+Call list_accounts first. If it returns no accounts, nothing can be scheduled or published yet: give the user its connectUrl and ask them to connect a network in the Sydium web app. No tool here can connect one.
+Posts go only to connected networks. A publish_post target that comes back failed with error.code not_connected was not published; give the user error.connectUrl.
+If generate_caption returns a hint, the workspace has no brand voice yet and the caption is generic. Offer the user its brandVoiceUrl to set one up.
+```
+
+Connecting a social account and setting up a brand voice both happen in the Sydium web app. The results below link there, so an agent can tell the user where to go.
+
 ## list_accounts
 
 <ParamField path="scope" type="accounts:read" />
 
 List connected social accounts. Returns each account's platform and handle.
+
+When nothing is connected, the result also has `connectUrl` and `next`. `connectUrl` is the web app page where the user connects a network: `https://app.sydium.com/integrations`, or the agency client's own page (`https://app.sydium.com/clients/{id}`) when `clientId` is set. `next` is the next step, written to relay to the user. No tool connects a network, so give the user the link.
 
 <ParamField body="clientId" type="string" optional>
   An agency client id (see `list_clients`). When set, returns that client's connected accounts instead of the team's own.
@@ -36,6 +51,8 @@ Per-platform posting limits, formats, supported post types, and the `options` ea
 <ParamField path="scope" type="generate:write" />
 
 Draft a caption in your brand voice.
+
+If the workspace has no default brand voice, the caption is generic, and the result adds `hint` (written to relay to the user) and `brandVoiceUrl`, the page where they set one up: `https://app.sydium.com/brand-voice`.
 
 <ParamField body="topic" type="string" required>
   What the post is about (1-2000 characters).
@@ -186,11 +203,36 @@ Plus each platform's own, for example YouTube `category` (the id as a string, `"
 
 The complete list for each platform, with types and character limits, is `options` in `get_platform_capabilities`. An unknown option, a wrong type, or a text over its limit is **refused with an error naming it** (with the likely right name, for example "did you mean `firstComment`?"). Nothing is silently dropped or cut.
 
+### Failed targets
+
+A target that fails comes back with `status: "failed"` and an `error` saying why. The other targets in the operation are unaffected.
+
+| `error.code` | Meaning |
+|---|---|
+| `not_connected` | The network is not connected in Sydium, so nothing was published there. `connectUrl` is where the user connects it (the agency client's page when `clientId` is set); then publish again. |
+| `enqueue_failed` | Sydium could not queue the post for publishing. Try again. |
+
+`message` is written to relay to the user:
+
+```json
+{
+  "platform": "linkedin",
+  "status": "failed",
+  "error": {
+    "code": "not_connected",
+    "message": "linkedin is not connected in Sydium, so this post was not published there. The user can connect it in the Sydium web app at https://app.sydium.com/integrations, then publish again.",
+    "connectUrl": "https://app.sydium.com/integrations"
+  }
+}
+```
+
 ## get_post_status
 
 <ParamField path="scope" type="posts:read" />
 
 Per-target status of a publish or schedule operation, with the options each target will publish with (first comment, category, tags...) and the full caption.
+
+A target that failed because its network was not connected returns the same `error` as `publish_post` (`code: "not_connected"`, `message`, `connectUrl`). Any other failed target returns `error.message` only.
 
 <ParamField body="id" type="string" required>
   The operation `id` returned by `publish_post`.

@@ -59,6 +59,14 @@ Connecting is the same everywhere: add that URL as a custom MCP server, then cli
   </Tab>
 </Tabs>
 
+## Your first run
+
+Social accounts are connected in the Sydium web app, never from the chat: no tool can connect a network. If you have not connected one yet, `list_accounts` comes back empty with a link to [https://app.sydium.com/integrations](https://app.sydium.com/integrations), and Sydium tells the agent to give it to you. A post to a network you have not connected comes back failed with the same link.
+
+Captions are generic until the workspace has a brand voice. Until then, `generate_caption` says so and links to [https://app.sydium.com/brand-voice](https://app.sydium.com/brand-voice).
+
+If you created your Sydium account on the consent screen, Sydium also emails you once, the first time you click **Authorize**, with links to both pages.
+
 ## What the consent screen shows
 
 The Authorize screen names the client that is connecting, the workspace it will access, and the exact scopes requested (for example "Read your connected accounts", "Publish and schedule posts"). Nothing happens outside the scopes you approve, and a connected agent can never exceed your own team role.
